@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator</title>
+<style>
+  :root {
+    --body-bg: #1B2430;
+    --grid-line: rgba(255,255,255,0.03);
+    --case: #232F3D;
+    --case-edge: #17202B;
+    --display-bg: #C8D6C0;
+    --display-text: #1F2E1A;
+    --display-ghost: rgba(31,46,26,0.35);
+    --key-fn: #3A4556;
+    --key-fn-text: #D7DEE6;
+    --key-digit: #EDEEF0;
+    --key-digit-text: #1B2430;
+    --key-op: #E8622C;
+    --key-op-text: #FFF6F1;
+    --key-shadow: rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--body-bg);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    padding: 24px;
+  }
+
+  .label {
+    text-align: center;
+    color: #6B7688;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    margin-bottom: 14px;
+  }
+
+  .calculator {
+    width: 320px;
+    background: var(--case);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow:
+      0 1px 0 var(--case-edge) inset,
+      0 24px 48px rgba(0,0,0,0.45);
+  }
+
+  .display {
+    background: var(--display-bg);
+    border-radius: 10px;
+    padding: 22px 18px 16px;
+    margin-bottom: 16px;
+    text-align: right;
+    overflow: hidden;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.25);
+  }
+
+  .display .prev {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 15px;
+    color: var(--display-ghost);
+    min-height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .display .current {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--display-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.5px;
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button {
+    border: none;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 16px 0;
+    cursor: pointer;
+    transition: transform 0.05s ease, filter 0.15s ease;
+    box-shadow: 0 3px 0 var(--key-shadow);
+    font-family: inherit;
+  }
+
+  button:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--key-shadow);
+  }
+
+  .fn {
+    background: var(--key-fn);
+    color: var(--key-fn-text);
+  }
+
+  .digit {
+    background: var(--key-digit);
+    color: var(--key-digit-text);
+  }
+
+  .op {
+    background: var(--key-op);
+    color: var(--key-op-text);
+  }
+
+  .zero {
+    grid-column: span 2;
+  }
+
+  button:hover {
+    filter: brightness(1.08);
+  }
+</style>
+</head>
+<body>
+
+  <div>
+    <div class="label">CALC · MODEL 01</div>
+    <div class="calculator">
+      <div class="display">
+        <div class="prev" id="prevOperand">&nbsp;</div>
+        <div class="current" id="currentOperand">0</div>
+      </div>
+      <div class="keys">
+        <button class="fn" data-action="clear">AC</button>
+        <button class="fn" data-action="negate">+/-</button>
+        <button class="fn" data-action="percent">%</button>
+        <button class="op" data-action="divide">÷</button>
+
+        <button class="digit" data-digit="7">7</button>
+        <button class="digit" data-digit="8">8</button>
+        <button class="digit" data-digit="9">9</button>
+        <button class="op" data-action="multiply">×</button>
+
+        <button class="digit" data-digit="4">4</button>
+        <button class="digit" data-digit="5">5</button>
+        <button class="digit" data-digit="6">6</button>
+        <button class="op" data-action="subtract">−</button>
+
+        <button class="digit" data-digit="1">1</button>
+        <button class="digit" data-digit="2">2</button>
+        <button class="digit" data-digit="3">3</button>
+        <button class="op" data-action="add">+</button>
+
+        <button class="digit zero" data-digit="0">0</button>
+        <button class="digit" data-digit=".">.</button>
+        <button class="op" data-action="equals">=</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const currentEl = document.getElementById('currentOperand');
+  const prevEl = document.getElementById('prevOperand');
+
+  let currentOperand = '0';
+  let previousOperand = '';
+  let operation = undefined;
+  let justEvaluated = false;
+
+  function updateDisplay() {
+    currentEl.textContent = currentOperand;
+    prevEl.textContent = previousOperand
+      ? `${previousOperand} ${operation ?? ''}`
+      : '\u00A0';
+  }
+
+  function appendDigit(digit) {
+    if (justEvaluated) {
+      currentOperand = digit === '.' ? '0.' : digit;
+      justEvaluated = false;
+      return;
+    }
+    if (digit === '.' && currentOperand.includes('.')) return;
+    if (currentOperand === '0' && digit !== '.') {
+      currentOperand = digit;
+    } else {
+      currentOperand += digit;
+    }
+  }
+
+  function chooseOperation(op) {
+    if (currentOperand === '') return;
+    if (previousOperand !== '') {
+      evaluate();
+    }
+    operation = op;
+    previousOperand = currentOperand;
+    currentOperand = '0';
+    justEvaluated = false;
+  }
+
+  function evaluate() {
+    let result;
+    const prev = parseFloat(previousOperand);
+    const curr = parseFloat(currentOperand);
+    if (isNaN(prev) || isNaN(curr)) return;
+
+    switch (operation) {
+      case '+': result = prev + curr; break;
+      case '−': result = prev - curr; break;
+      case '×': result = prev * curr; break;
+      case '÷': result = curr === 0 ? 'Error' : prev / curr; break;
+      default: return;
+    }
+
+    currentOperand = result === 'Error'
+      ? 'Error'
+      : Math.round((result + Number.EPSILON) * 1e10) / 1e10 + '';
+    previousOperand = '';
+    operation = undefined;
+    justEvaluated = true;
+  }
+
+  function clearAll() {
+    currentOperand = '0';
+    previousOperand = '';
+    operation = undefined;
+    justEvaluated = false;
+  }
+
+  function negate() {
+    if (currentOperand === '0') return;
+    currentOperand = currentOperand.startsWith('-')
+      ? currentOperand.slice(1)
+      : '-' + currentOperand;
+  }
+
+  function percent() {
+    currentOperand = (parseFloat(currentOperand) / 100) + '';
+  }
+
+  document.querySelectorAll('[data-digit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      appendDigit(btn.dataset.digit);
+      updateDisplay();
+    });
+  });
+
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.action;
+      const opMap = { add: '+', subtract: '−', multiply: '×', divide: '÷' };
+
+      if (action in opMap) {
+        chooseOperation(opMap[action]);
+      } else if (action === 'equals') {
+        evaluate();
+      } else if (action === 'clear') {
+        clearAll();
+      } else if (action === 'negate') {
+        negate();
+      } else if (action === 'percent') {
+        percent();
+      }
+      updateDisplay();
+    });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') { appendDigit(e.key); updateDisplay(); }
+    else if (e.key === '.') { appendDigit('.'); updateDisplay(); }
+    else if (e.key === '+') { chooseOperation('+'); updateDisplay(); }
+    else if (e.key === '-') { chooseOperation('−'); updateDisplay(); }
+    else if (e.key === '*') { chooseOperation('×'); updateDisplay(); }
+    else if (e.key === '/') { e.preventDefault(); chooseOperation('÷'); updateDisplay(); }
+    else if (e.key === 'Enter' || e.key === '=') { evaluate(); updateDisplay(); }
+    else if (e.key === 'Escape') { clearAll(); updateDisplay(); }
+    else if (e.key === 'Backspace') {
+      currentOperand = currentOperand.length > 1 ? currentOperand.slice(0, -1) : '0';
+      updateDisplay();
+    }
+  });
+
+  updateDisplay();
+</script>
+
+</body>
+</html>
